@@ -1,0 +1,2 @@
+#私有插件：由 Settings.sh 引入，上游没有此文件，合并上游时不会冲突
+CONFIG_PACKAGE_luci-app-online-upgrade=y
