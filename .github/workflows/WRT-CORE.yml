@@ -316,10 +316,14 @@ jobs:
           fi
 
       - name: Release Firmware
+        id: release
+        continue-on-error: true
         uses: softprops/action-gh-release@master
-        with:
+        with: &release_config
           tag_name: ${{env.WRT_CONFIG}}-${{env.WRT_INFO}}-${{env.WRT_BRANCH}}-${{env.WRT_DATE}}
           files: ./wrt/upload/*.*
+          overwrite_files: true
+          preserve_order: true
           body: |
             这是个平台固件包，内含多个设备！
             请注意选择你需要的设备固件！
@@ -342,6 +346,26 @@ jobs:
 
             内核版本：${{env.WRT_KVER}}
             插件列表：${{env.WRT_LIST}}
+
+      - name: Wait 30 seconds before retry
+        if: steps.release.outcome == 'failure'
+        run: sleep 30
+
+      - name: Retry Release Firmware (1/2)
+        if: steps.release.outcome == 'failure'
+        id: release_retry
+        continue-on-error: true
+        uses: softprops/action-gh-release@master
+        with: *release_config
+
+      - name: Wait 60 seconds before retry
+        if: steps.release_retry.outcome == 'failure'
+        run: sleep 60
+
+      - name: Retry Release Firmware (2/2)
+        if: steps.release_retry.outcome == 'failure'
+        uses: softprops/action-gh-release@master
+        with: *release_config
 
   cache-rollover:
     name: Roll cache generations
